@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BookNest - Library Management System | BCA Project</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}body{margin:0;background:#f1f5f9;color:#1e293b}
+header{background:#1d4ed8;color:#fff;padding:16px;text-align:center}header p{margin:4px 0 0;opacity:.9}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;background:#fff;padding:10px;position:sticky;top:0;box-shadow:0 1px 4px #0001}
+nav button{border:1px solid #cbd5e1;background:#fff;padding:9px 14px;border-radius:20px;cursor:pointer;font-weight:bold}
+nav button.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.wrap{max-width:1000px;margin:auto;padding:14px}.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{background:#eff6ff;border-radius:10px;padding:14px;text-align:center}
+.stat b{font-size:26px;color:#1d4ed8;display:block}input,select{width:100%;padding:10px;margin:6px 0;border:1px solid #cbd5e1;border-radius:8px}
+.btn{background:#1d4ed8;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:bold}.btn2{background:#16a34a}.btn3{background:#dc2626}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left}
+.badge{padding:3px 8px;border-radius:20px;font-size:12px;background:#dcfce7}.over{background:#fee2e2}.small{color:#64748b;font-size:13px}
+</style></head><body>
+<header><h2 style="margin:0">📚 BookNest - Library Management System</h2><p>BCA Project | HTML, CSS, JavaScript</p></header>
+<nav><button class="active" onclick="show('dash',this)">Dashboard</button><button onclick="show('books',this)">Books</button><button onclick="show('issue',this)">Issue Book</button><button onclick="show('issued',this)">Issued / Return</button></nav>
+<div class="wrap">
+<div id="dash"><div class="grid"><div class="stat"><b id="tBooks">0</b>Total Books</div><div class="stat"><b id="tAvail">0</b>Available</div><div class="stat"><b id="tIssued">0</b>Issued</div><div class="stat"><b id="tOver">0</b>Overdue</div></div>
+<div class="card"><h3>Recently Issued</h3><div id="recent"></div><p class="small">Fine Rule: Late return pe Rs 5 / day fine.</p></div></div>
+<div id="books" style="display:none"><div class="card"><h3>Add New Book</h3>
+<input id="bTitle" placeholder="Book Title *"><input id="bAuthor" placeholder="Author Name *">
+<select id="bCat"><option>Programming</option><option>DBMS</option><option>Networking</option><option>Operating System</option><option>Mathematics</option><option>English</option></select>
+<input id="bCopies" type="number" value="1" min="1" placeholder="Total Copies">
+<button class="btn" onclick="addBook()">Add Book</button><p id="msg1" style="color:green"></p></div>
+<div class="card"><h3>All Books</h3><input id="search" oninput="render()" placeholder="Search by Title / Author..."><div id="bookList"></div></div></div>
+<div id="issue" style="display:none"><div class="card"><h3>Issue Book</h3>
+<select id="iBook"></select><input id="sName" placeholder="Student Name *"><input id="sRoll" placeholder="Roll No *">
+<label>Issue Date</label><input id="iDate" type="date"><label>Due / Return Date</label><input id="dDate" type="date">
+<button class="btn btn2" onclick="issueBook()">Issue Book</button><p id="msg2" style="color:green"></p></div></div>
+<div id="issued" style="display:none"><div class="card"><h3>Issued Books List</h3><div id="issuedList"></div></div></div>
+</div>
+<script>
+let books=JSON.parse(localStorage.getItem('bn_books')||'null')||[
+{id:1,title:'Let Us C',author:'Yashwant Kanetkar',cat:'Programming',total:5,avail:4},
+{id:2,title:'Database System Concepts',author:'Korth',cat:'DBMS',total:4,avail:3},
+{id:3,title:'Computer Networks',author:'Tanenbaum',cat:'Networking',total:3,avail:2},
+{id:4,title:'Operating System Concepts',author:'Silberschatz',cat:'Operating System',total:4,avail:4},
+{id:5,title:'Data Structures in C',author:'Reema Thareja',cat:'Programming',total:3,avail:3},
+{id:6,title:'Java: The Complete Reference',author:'Herbert Schildt',cat:'Programming',total:2,avail:1},
+{id:7,title:'Python Programming',author:'Reema Thareja',cat:'Programming',total:5,avail:5},
+{id:8,title:'Web Technology - HTML CSS JS',author:'DT Editorial',cat:'Programming',total:4,avail:3}];
+let issued=JSON.parse(localStorage.getItem('bn_issued')||'null')||[
+{id:101,book:'Let Us C',name:'Mihir Yogi',roll:'BCA-101',issue:'2026-12-05',due:'2026-12-19',status:'Issued'},
+{id:102,book:'Computer Networks',name:'Aman Sharma',roll:'BCA-112',issue:'2026-11-28',due:'2026-12-12',status:'Issued'},
+{id:103,book:'Database System Concepts',name:'Priya Verma',roll:'BCA-105',issue:'2026-12-10',due:'2026-12-24',status:'Issued'}];
+function save(){localStorage.setItem('bn_books',JSON.stringify(books));localStorage.setItem('bn_issued',JSON.stringify(issued));}
+function show(id,btn){['dash','books','issue','issued'].forEach(x=>document.getElementById(x).style.display=x===id?'block':'none');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render();}
+function fine(due){let d=Math.ceil((new Date()-new Date(due))/86400000);return d>0?d*5:0;}
+function addBook(){let t=bTitle.value.trim(),a=bAuthor.value.trim();if(!t||!a)return alert('Title aur Author bharo');books.push({id:Date.now(),title:t,author:a,cat:bCat.value,total:+bCopies.value||1,avail:+bCopies.value||1});bTitle.value='';bAuthor.value='';msg1.innerText='Book add ho gayi!';save();render();}
+function delBook(id){if(!confirm('Kya ye book delete karni hai?'))return;let b=books.find(x=>x.id===id);let active=issued.some(x=>x.book===b.title&&x.status==='Issued');if(active)return alert('Ye book issued hai, pehle return karwao');books=books.filter(x=>x.id!==id);save();render();}
+function issueBook(){let b=books.find(x=>x.id==iBook.value);if(!b||b.avail<=0)return alert('Ye book available nahi hai');if(!sName.value.trim()||!sRoll.value.trim())return alert('Student Name aur Roll No bharo');issued.unshift({id:Date.now(),book:b.title,name:sName.value.trim(),roll:sRoll.value.trim(),issue:iDate.value,due:dDate.value,status:'Issued'});b.avail--;msg2.innerText='Book issue ho gayi!';sName.value='';sRoll.value='';save();render();}
+function returnBook(id){let r=issued.find(x=>x.id===id);let f=fine(r.due);if(f>0)alert('Fine: Rs '+f+' (Late return)');let b=books.find(x=>x.title===r.book);if(b)b.avail++;r.status='Returned';alert('Book return ho gayi!');save();render();}
+function render(){let q=(search.value||'').toLowerCase();let over=issued.filter(x=>x.status==='Issued'&&new Date(x.due)<new Date()).length;let iss=issued.filter(x=>x.status==='Issued').length;
+tBooks.innerText=books.reduce((s,b)=>s+b.total,0);tAvail.innerText=books.reduce((s,b)=>s+b.avail,0);tIssued.innerText=iss;tOver.innerText=over;
+bookList.innerHTML=books.filter(b=>(b.title+b.author).toLowerCase().includes(q)).map(b=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><span><b>${b.title}</b><br><span class="small">${b.author} • ${b.cat} • Available: ${b.avail}/${b.total}</span></span><button class="btn btn3" onclick="delBook(${b.id})">Delete</button></div>`).join('')||'Koi book nahi mili';
+iBook.innerHTML=books.map(b=>`<option value="${b.id}">${b.title} - Available ${b.avail}</option>`).join('');
+issuedList.innerHTML=issued.map(r=>{let isOver=r.status==='Issued'&&new Date(r.due)<new Date();let f=r.status==='Issued'?fine(r.due):0;return `<div style="padding:8px 0;border-bottom:1px solid #eee"><b>${r.book}</b> - ${r.name} (${r.roll})<br><span class="small">Issue: ${r.issue} | Due: ${r.due}</span> <span class="badge ${isOver?'over':''}">${r.status}${isOver?' • Overdue • Fine Rs '+f:''}</span>${r.status==='Issued'?` <button class="btn btn2" onclick="returnBook(${r.id})">Return</button>`:''}</div>`}).join('')||'Koi record nahi';
+recent.innerHTML=issued.slice(0,3).map(r=>`<div>${r.book} - ${r.name} (${r.roll}) - Due ${r.due}</div>`).join('')||'Koi record nahi';}
+let today=new Date();iDate.value=today.toISOString().slice(0,10);let due=new Date();due.setDate(due.getDate()+14);dDate.value=due.toISOString().slice(0,10);render();
+</script></body></html>
